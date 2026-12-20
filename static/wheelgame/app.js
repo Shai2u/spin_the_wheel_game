@@ -83,6 +83,18 @@ function getRandomUnit() {
   return Math.random();
 }
 
+// crypto.randomUUID only exists on HTTPS or localhost, so the home server
+// (plain http://ubuntulab.local) needs a fallback. getRandomValues works everywhere.
+function makeId() {
+  if (window.crypto && window.crypto.randomUUID) return window.crypto.randomUUID();
+  const bytes = new Uint8Array(16);
+  window.crypto.getRandomValues(bytes);
+  bytes[6] = (bytes[6] & 0x0f) | 0x40; // version 4
+  bytes[8] = (bytes[8] & 0x3f) | 0x80; // RFC 4122 variant
+  const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
 function getSkyObject(theme, hour) {
   const upperRightSun = { left: 84, top: 16 };
 
@@ -155,10 +167,10 @@ function buildSliceLabelStyle(index, total) {
 function App() {
   const starterTasks = useMemo(
     () => [
-      { id: crypto.randomUUID(), label: "Brush teeth" },
-      { id: crypto.randomUUID(), label: "Story time" },
-      { id: crypto.randomUUID(), label: "Tidy toys" },
-      { id: crypto.randomUUID(), label: "Water plants" },
+      { id: makeId(), label: "Brush teeth" },
+      { id: makeId(), label: "Story time" },
+      { id: makeId(), label: "Tidy toys" },
+      { id: makeId(), label: "Water plants" },
     ],
     []
   );
@@ -742,7 +754,7 @@ function App() {
       return;
     }
 
-    const createdTask = { id: crypto.randomUUID(), label: normalizedLabel };
+    const createdTask = { id: makeId(), label: normalizedLabel };
     setBankTasks((current) => [...current, createdTask]);
     setNewTaskLabel("");
     setSelectedTaskId(createdTask.id);
@@ -886,7 +898,7 @@ function App() {
     }
 
     const preset = {
-      id: crypto.randomUUID(),
+      id: makeId(),
       name: normalizedName,
       itemLabels: wheelTasks.map((task) => task.label),
     };
@@ -954,7 +966,7 @@ function App() {
     while (presets.some((p) => normalizeLabelKey(p.name) === normalizeLabelKey(newName))) {
       newName = `Copy of ${selectedPreset.name} (${counter++})`;
     }
-    const newPreset = { id: crypto.randomUUID(), name: newName, itemLabels: [...selectedPreset.itemLabels] };
+    const newPreset = { id: makeId(), name: newName, itemLabels: [...selectedPreset.itemLabels] };
     setPresets((current) => [...current, newPreset]);
     setSelectedPresetId(newPreset.id);
     setPresetName(newName);
